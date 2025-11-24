@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Pro - Plataforma de Ensino</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-sidebar: #1e293b;
+            --bg-card: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --gold: #fbbf24;
+            --code-bg: #1e1e1e;
+            --border: #475569;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        aside {
+            width: 320px;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            z-index: 50;
+            transition: transform 0.3s;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            text-align: center;
+            background: rgba(0,0,0,0.2);
+        }
+
+        .sidebar-header h1 {
+            font-size: 1.2rem;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .btn-action {
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            padding: 8px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: 0.2s;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+        .btn-action:hover { background-color: rgba(255,255,255,0.1); }
+        .btn-primary { background-color: var(--accent); color: #0f172a; border: none; }
+        .btn-primary:hover { background-color: var(--accent-hover); }
+
+        /* Badges Area */
+        .badges-container {
+            padding: 10px 15px;
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--border);
+            background: rgba(0,0,0,0.1);
+            min-height: 50px;
+        }
+        .badge {
+            font-size: 1.2rem;
+            opacity: 0.2; /* Desativado */
+            filter: grayscale(100%);
+            transition: all 0.5s;
+            position: relative;
+            cursor: help;
+        }
+        .badge.unlocked {
+            opacity: 1;
+            filter: grayscale(0%);
+            transform: scale(1.1);
+            text-shadow: 0 0 10px var(--gold);
+        }
+        .badge:hover::after {
+            content: attr(data-title);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #000;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            white-space: nowrap;
+            z-index: 100;
+        }
+
+        /* Progresso */
+        .progress-container {
+            padding: 15px 20px;
+            background: rgba(0,0,0,0.3);
+            border-bottom: 1px solid var(--border);
+        }
+        .progress-bar-bg {
+            width: 100%;
+            height: 6px;
+            background: #334155;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        .progress-text {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Lista de Aulas */
+        .module-list { flex: 1; overflow-y: auto; padding: 10px; }
+        .module-group { margin-bottom: 20px; }
+        .module-title {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            font-weight: 700;
+            padding: 10px 15px;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            margin-bottom: 5px;
+        }
+        
+        .lesson-btn {
+            width: 100%;
+            text-align: left;
+            padding: 10px 12px;
+            background: none;
+            color: var(--text-primary);
+            cursor: pointer;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            margin-bottom: 2px;
+        }
+        .lesson-btn:hover { background-color: rgba(255, 255, 255, 0.05); }
+        .lesson-btn.active { background-color: var(--accent); color: #000; font-weight: 600; }
+        .lesson-btn.completed span { text-decoration: line-through; opacity: 0.6; }
+        
+        .lesson-check {
+            margin-right: 12px;
+            cursor: pointer;
+            accent-color: var(--accent);
+            width: 16px;
+            height: 16px;
+        }
+
+        /* --- MAIN CONTENT --- */
+        main { flex: 1; overflow-y: auto; padding: 40px; scroll-behavior: smooth; position: relative; }
+        .container { max-width: 900px; margin: 0 auto; }
+
+        .lesson-header { margin-bottom: 30px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+        .lesson-header h2 { font-size: 2rem; margin-bottom: 15px; color: var(--accent); }
+        
+        .meta-tags { display: flex; gap: 15px; font-size: 0.9rem; color: var(--text-secondary); flex-wrap: wrap;}
+        .meta-tag { display: flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.05); padding: 5px 10px; border-radius: 4px; }
+
+        .section {
+            background-color: var(--bg-card);
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .section h3 { margin-bottom: 15px; display: flex; align-items: center; gap: 10px; color: #fff; font-size: 1.1rem;}
+
+        .script-box {
+            background-color: rgba(0,0,0,0.2);
+            padding: 20px;
+            border-left: 4px solid var(--accent);
+            font-style: italic;
+            color: #cbd5e1;
+            line-height: 1.6;
+            font-size: 1rem;
+        }
+
+        .ref-list { list-style: none; }
+        .ref-item { margin-bottom: 10px; }
+        .ref-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--accent);
+            text-decoration: none;
+            background: rgba(56, 189, 248, 0.1);
+            padding: 8px 12px;
+            border-radius: 4px;
+            transition: 0.2s;
+        }
+        .ref-link:hover { background: rgba(56, 189, 248, 0.2); text-decoration: underline; }
+
+        pre {
+            background-color: var(--code-bg);
+            padding: 20px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            position: relative;
+            border: 1px solid #000;
+        }
+        code { color: #e2e8f0; }
+        .kw { color: #c678dd; font-weight: bold; }
+        .str { color: #98c379; }
+        .num { color: #d19a66; }
+        .com { color: #7f848e; font-style: italic; }
+        .func { color: #61afef; }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .copy-btn:hover { background: var(--accent); color: #000; }
+
+        /* --- QUADRO BRANCO (CANVAS) --- */
+        #whiteboard-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.85);
+            z-index: 9000;
+            display: none; /* Escondido */
+            cursor: crosshair;
+        }
+        #whiteboard-canvas {
+            display: block;
+        }
+        #whiteboard-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9001;
+            display: flex;
+            gap: 10px;
+        }
+        .wb-btn {
+            background: #fff;
+            color: #000;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .wb-btn.red { background: #ef4444; color: white; }
+
+        /* Mobile */
+        .mobile-toggle {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 15px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            z-index: 100;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            aside { position: fixed; left: -320px; height: 100%; }
+            aside.open { left: 0; }
+            .mobile-toggle { display: block; }
+            main { padding: 20px; }
+        }
+
+        /* PDF Styles */
+        body.generating-pdf {
+            display: block !important;
+            height: auto !important;
+            overflow: visible !important;
+            background-color: white !important;
+        }
+        body.generating-pdf aside,
+        body.generating-pdf main,
+        body.generating-pdf .mobile-toggle,
+        body.generating-pdf #whiteboard-container { display: none !important; }
+
+        #pdf-container { display: none; }
+
+        body.generating-pdf #pdf-container {
+            display: block !important;
+            padding: 40px;
+            background-color: white;
+            color: black;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        #pdf-container * { color: black !important; font-family: 'Inter', sans-serif; }
+        #pdf-container h1 { border-bottom: 2px solid #000; margin-top: 40px; page-break-before: always; font-size: 24px; text-transform: uppercase;}
+        #pdf-container h1:first-child { page-break-before: auto; margin-top: 0; }
+        #pdf-container h2 { color: #0056b3 !important; margin-top: 30px; border-bottom: 1px solid #ccc; font-size: 18px;}
+        #pdf-container .pdf-meta { font-size: 12px; color: #666 !important; font-style: italic; margin-bottom: 15px;}
+        #pdf-container h3 { font-size: 14px; font-weight: bold; margin-top: 20px; text-transform: uppercase; background: #eee; padding: 5px;}
+        #pdf-container .script-box { border-left: 4px solid #000; background: #f9f9f9 !important; padding: 10px; font-style: italic; font-size: 12px; margin-bottom: 10px;}
+        #pdf-container pre { background: #f0f0f0 !important; border: 1px solid #999; padding: 10px; font-size: 11px; white-space: pre-wrap; font-family: 'Courier New', monospace; border-radius: 0; }
+        #pdf-container .challenge-box { border: 1px dashed #000; padding: 10px; margin-top: 10px; font-weight: bold; font-size: 12px; }
+        #pdf-container .ref-link { color: #0056b3 !important; text-decoration: underline; background: none; padding: 0; }
+    </style>
+</head>
+<body>
+
+    <div id="whiteboard-container">
+        <div id="whiteboard-controls">
+            <button class="wb-btn" onclick="wbClear()">Limpar</button>
+            <button class="wb-btn red" onclick="wbClose()">Fechar (ESC)</button>
+        </div>
+        <canvas id="whiteboard-canvas"></canvas>
+    </div>
+
+    <button class="mobile-toggle" onclick="toggleSidebar()">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <aside id="sidebar">
+        <div class="sidebar-header">
+            <h1><i class="fas fa-gamepad"></i> Game Pro</h1>
+            <button class="btn-action btn-primary" onclick="generateFullPDF()" id="btnDownload">
+                <i class="fas fa-file-pdf"></i> Baixar PDF
+            </button>
+            <button class="btn-action" onclick="wbOpen()">
+                <i class="fas fa-pen"></i> Quadro Virtual
+            </button>
+        </div>
+        
+        <div class="badges-container">
+            <div class="badge" id="badge-0" data-title="Iniciante (Módulo 1)">🥉</div>
+            <div class="badge" id="badge-1" data-title="Criador (Módulo 2)">🥈</div>
+            <div class="badge" id="badge-2" data-title="Designer (Módulo 3)">🎨</div>
+            <div class="badge" id="badge-3" data-title="Físico (Módulo 4)">🍎</div>
+            <div class="badge" id="badge-4" data-title="Mestre (Módulo 5)">🏆</div>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-text">
+                <span>Progresso</span>
+                <span id="progress-percent">0%</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progress-fill"></div>
+            </div>
+        </div>
+
+        <div class="module-list" id="moduleList"></div>
+    </aside>
+
+    <main>
+        <div class="container" id="contentArea">
+            <div style="text-align: center; margin-top: 100px;">
+                <i class="fas fa-code fa-3x" style="color: var(--accent); margin-bottom: 20px;"></i>
+                <h2>Bem-vindo ao Currículo</h2>
+                <p>Selecione uma aula no menu lateral.</p>
+                <p style="margin-top: 20px; color: var(--text-secondary); font-size: 0.9rem;">
+                    Dica: Use o <strong>Quadro Virtual</strong> para explicar as coordenadas X e Y.
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <div id="pdf-container"></div>
+
+<script>
+    // --- DADOS DO CURRÍCULO ---
+    const curriculum = [
+        {
+            title: "Módulo 1: O Iniciante",
+            lessons: [
+                {
+                    id: 1, title: "Aula 01: O Primeiro Contato",
+                    objective: "Instalar ferramentas e desenhar a primeira forma.", duration: "2h30min",
+                    script: "Bem-vindos à Academia de Jogos! O computador é um pintor rápido, mas 'burro'.",
+                    code: `import pygame\npygame.init()\ntela = pygame.display.set_mode((800, 600))\nrodando = True\nwhile rodando:\n    for ev in pygame.event.get():\n        if ev.type == pygame.QUIT:\n            rodando = False\n    tela.fill((0,0,0))\n    pygame.draw.rect(tela, (0,255,0), [300, 200, 50, 50])\n    pygame.display.update()\npygame.quit()`,
+                    challenge: "Desenhar um quadrado VERMELHO no canto SUPERIOR ESQUERDO.",
+                    refs: [{ text: "Documentação Pygame (Draw)", url: "https://www.pygame.org/docs/ref/draw.html" }]
+                },
+                {
+                    id: 2, title: "Aula 02: Variáveis",
+                    objective: "Substituir números mágicos por variáveis.", duration: "2h30min",
+                    script: "Imagina mudar a cor em 10 lugares. Variáveis são caixas com etiquetas.",
+                    code: `COR = (0,0,255)\nx = 400\nvel = 0.5\n# Loop\nx += vel\npygame.draw.rect(tela, COR, [x, 300, 50, 50])`,
+                    challenge: "Criar 'velocidade_y' e fazer andar na diagonal.", refs: []
+                },
+                {
+                    id: 3, title: "Aula 03: Controle (IF)",
+                    objective: "Lógica condicional e teclado.", duration: "2h30min",
+                    script: "O computador pergunta: 'A tecla está apertada?'. Se SIM, anda.",
+                    code: `keys = pygame.key.get_pressed()\nif keys[pygame.K_RIGHT]: x += 1\nif keys[pygame.K_LEFT]: x -= 1`,
+                    challenge: "Turbo: Espaço + Seta = Mais rápido.", refs: []
+                },
+                {
+                    id: 4, title: "Aula 04: Limites",
+                    objective: "Impedir saída da tela.", duration: "2h30min",
+                    script: "Cerca elétrica invisível.",
+                    code: `if x > 800-50: x = 800-50\nif x < 0: x = 0`,
+                    challenge: "Efeito Pac-Man (Sair direita, voltar esquerda).", refs: []
+                },
+                {
+                    id: 5, title: "Aula 05: Fuga do Quadrado",
+                    objective: "Random e Game Over.", duration: "2h30min",
+                    script: "Inimigo cai do céu. Se bater, perdeu.",
+                    code: `import random\nin_x = random.randint(0,750)\nif player.colliderect(enemy):\n    print('GAME OVER')`,
+                    challenge: "Adicionar segundo inimigo.", refs: []
+                }
+            ]
+        },
+        {
+            title: "Módulo 2: O Criador",
+            lessons: [
+                { id: 6, title: "Aula 06: Sprites", objective: "Imagens PNG.", duration: "2h30min", script: "Colar figurinhas.", code: `img = pygame.image.load('nave.png')\ntela.blit(img, (x,y))`, challenge: "Fundo espacial.", refs: [{text: "Kenney Assets", url: "https://kenney.nl"}] },
+                { id: 7, title: "Aula 07: Listas", objective: "Múltiplos inimigos.", duration: "2h30min", script: "Exército de meteoros.", code: `meteoros.append(Rect(x,y,50,50))`, challenge: "Velocidades diferentes.", refs: [] },
+                { id: 8, title: "Aula 08: Limpeza", objective: "Remover da memória.", duration: "2h30min", script: "Lixeira automática.", code: `if m.y > 600: lista.remove(m)`, challenge: "Contador na tela.", refs: [] },
+                { id: 9, title: "Aula 09: Tiros", objective: "Criar sob demanda.", duration: "2h30min", script: "Apertou, atirou.", code: `if event.key == K_SPACE: tiros.append(Bala)`, challenge: "Tiro duplo.", refs: [] },
+                { id: 10, title: "Aula 10: Colisões", objective: "Loops aninhados.", duration: "2h30min", script: "Todos contra todos.", code: `for t in tiros:\n for m in meteoros:\n  if t.colliderect(m): ...`, challenge: "Chefão.", refs: [] }
+            ]
+        },
+        {
+            title: "Módulo 3: O Designer",
+            lessons: [
+                { id: 11, title: "Aula 11: Som", objective: "Audio.", duration: "2h30min", script: "Feedback sonoro.", code: "sound.play()", challenge: "Parar música no fim.", refs: [] },
+                { id: 12, title: "Aula 12: Texto", objective: "Placar.", duration: "2h30min", script: "Renderizar fontes.", code: "font.render('Pts: 10', True, (255,255,255))", challenge: "Vidas.", refs: [] },
+                { id: 13, title: "Aula 13: Menus", objective: "Estados.", duration: "2h30min", script: "Menu, Jogo, Fim.", code: "if estado == 'MENU': ...", challenge: "Tela bonita.", refs: [] }
+            ]
+        },
+        {
+            title: "Módulo 4: O Físico",
+            lessons: [
+                { id: 14, title: "Aula 14: Grids", objective: "Matrizes.", duration: "2h30min", script: "Space Invaders.", code: "for l in range(3):\n for c in range(8): ...", challenge: "Cores diferentes.", refs: [] },
+                { id: 16, title: "Aula 16: Gravidade", objective: "Aceleração.", duration: "2h30min", script: "Mario.", code: "vy += grav\ny += vy", challenge: "Gravidade lunar.", refs: [] },
+                { id: 17, title: "Aula 17: Pulo", objective: "Condicional.", duration: "2h30min", script: "Só pula no chão.", code: "if chao: vy = -15", challenge: "Pulo duplo.", refs: [] },
+                { id: 19, title: "Aula 19: Câmera", objective: "Side Scroll.", duration: "2h30min", script: "Mover o mundo.", code: "obj.x -= vel", challenge: "Chegada.", refs: [] }
+            ]
+        },
+        {
+            title: "Módulo 5: Profissional",
+            lessons: [
+                { id: 21, title: "Aula 21: Classes", objective: "OOP.", duration: "2h30min", script: "Fábrica de Robôs.", code: "class Inimigo(Sprite): ...", challenge: "Cores aleatórias.", refs: [] },
+                { id: 23, title: "Aula 23: IA", objective: "Perseguição.", duration: "2h30min", script: "Inimigo esperto.", code: "if p.x > x: x += 1", challenge: "Boss reage.", refs: [] },
+                { id: 24, title: "Aula 24: GDD", objective: "Design.", duration: "2h30min", script: "Planejamento.", code: "# GDD no papel", challenge: "Definir projeto.", refs: [] },
+                { id: 26, title: "Aula 26: Feira", objective: "Showcase.", duration: "2h30min", script: "Apresentação.", code: "# Final debug", challenge: "Apresentar.", refs: [] }
+            ]
+        }
+    ];
+
+    // --- LÓGICA DE PROGRESSO & BADGES ---
+    let userProgress = JSON.parse(localStorage.getItem('gameProProgress')) || {};
+
+    function toggleLesson(modIndex, lessonIndex, event) {
+        event.stopPropagation();
+        const key = `${modIndex}-${lessonIndex}`;
+        if (userProgress[key]) delete userProgress[key];
+        else userProgress[key] = true;
+        
+        localStorage.setItem('gameProProgress', JSON.stringify(userProgress));
+        renderSidebar();
+    }
+
+    function checkBadges() {
+        curriculum.forEach((mod, modIdx) => {
+            const total = mod.lessons.length;
+            let completed = 0;
+            mod.lessons.forEach((l, lIdx) => {
+                if (userProgress[`${modIdx}-${lIdx}`]) completed++;
+            });
+
+            const badgeEl = document.getElementById(`badge-${modIdx}`);
+            if (completed === total && total > 0) {
+                badgeEl.classList.add('unlocked');
+            } else {
+                badgeEl.classList.remove('unlocked');
+            }
+        });
+    }
+
+    function updateProgressBar() {
+        let total = 0, completed = 0;
+        curriculum.forEach((mod, mI) => {
+            mod.lessons.forEach((l, lI) => {
+                total++;
+                if (userProgress[`${mI}-${lI}`]) completed++;
+            });
+        });
+        const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+        document.getElementById('progress-fill').style.width = `${percent}%`;
+        document.getElementById('progress-percent').innerText = `${percent}%`;
+        checkBadges();
+    }
+
+    // --- RENDER SIDEBAR ---
+    function renderSidebar() {
+        const list = document.getElementById('moduleList');
+        list.innerHTML = '';
+        curriculum.forEach((mod, modIndex) => {
+            const group = document.createElement('div');
+            group.className = 'module-group';
+            const title = document.createElement('div');
+            title.className = 'module-title';
+            title.innerText = mod.title;
+            group.appendChild(title);
+            mod.lessons.forEach((lesson, lessonIndex) => {
+                const isCompleted = userProgress[`${modIndex}-${lessonIndex}`];
+                const btn = document.createElement('div');
+                btn.className = `lesson-btn ${isCompleted ? 'completed' : ''}`;
+                btn.innerHTML = `
+                    <input type="checkbox" class="lesson-check" ${isCompleted ? 'checked' : ''} onclick="toggleLesson(${modIndex}, ${lessonIndex}, event)">
+                    <span style="flex:1" onclick="loadLesson(${modIndex}, ${lessonIndex})"><i class="fas fa-code"></i> ${lesson.title}</span>
+                `;
+                group.appendChild(btn);
+            });
+            list.appendChild(group);
+        });
+        updateProgressBar();
+    }
+
+    // --- CARREGAR AULA ---
+    function loadLesson(modIndex, lessonIndex) {
+        const lesson = curriculum[modIndex].lessons[lessonIndex];
+        const contentArea = document.getElementById('contentArea');
+        document.querySelectorAll('.lesson-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.module-group')[modIndex].querySelectorAll('.lesson-btn')[lessonIndex].classList.add('active');
+
+        let refsHtml = '';
+        if (lesson.refs && lesson.refs.length > 0) {
+            refsHtml = `<div class="section" style="border-color: #3b82f6;"><h3 style="color: #60a5fa;"><i class="fas fa-book-open"></i> Materiais</h3><ul class="ref-list">${lesson.refs.map(r => `<li class="ref-item"><a href="${r.url}" target="_blank" class="ref-link"><i class="fas fa-external-link-alt"></i> ${r.text}</a></li>`).join('')}</ul></div>`;
+        }
+
+        contentArea.innerHTML = `
+            <div class="lesson-header"><h2>${lesson.title}</h2><div class="meta-tags"><div class="meta-tag"><i class="far fa-clock"></i> ${lesson.duration}</div><div class="meta-tag"><i class="fas fa-bullseye"></i> ${lesson.objective}</div></div></div>
+            <div class="section"><h3><i class="fas fa-chalkboard-teacher"></i> Script</h3><div class="script-box">"${lesson.script}"</div></div>
+            <div class="section"><h3><i class="fas fa-laptop-code"></i> Código</h3><pre><button class="copy-btn" onclick="copyCode(this)">Copiar</button><code>${syntaxHighlight(lesson.code)}</code></pre></div>
+            ${refsHtml}
+            <div class="section" style="border-color: var(--accent);"><h3 style="color: var(--accent);"><i class="fas fa-trophy"></i> Desafio</h3><div class="challenge-box" style="color:#cbd5e1; border:none;">${lesson.challenge}</div></div>
+        `;
+        if(window.innerWidth <= 768) toggleSidebar();
+    }
+
+    // --- WHITEBOARD LOGIC ---
+    const wbContainer = document.getElementById('whiteboard-container');
+    const canvas = document.getElementById('whiteboard-canvas');
+    const ctx = canvas.getContext('2d');
+    let painting = false;
+
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        ctx.strokeStyle = '#38bdf8'; // Cor Azul Neon
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+    }
+
+    function startPosition(e) { painting = true; draw(e); }
+    function finishedPosition() { painting = false; ctx.beginPath(); }
+    function draw(e) {
+        if (!painting) return;
+        ctx.lineTo(e.clientX, e.clientY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(e.clientX, e.clientY);
+    }
+
+    canvas.addEventListener('mousedown', startPosition);
+    canvas.addEventListener('mouseup', finishedPosition);
+    canvas.addEventListener('mousemove', draw);
+    window.addEventListener('resize', resizeCanvas);
+
+    function wbOpen() {
+        wbContainer.style.display = 'block';
+        resizeCanvas();
+    }
+    function wbClose() { wbContainer.style.display = 'none'; }
+    function wbClear() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+    // Fechar com ESC
+    document.addEventListener('keydown', (e) => {
+        if (e.key === "Escape") wbClose();
+    });
+
+    // --- PDF LOGIC (Igual à anterior) ---
+    function generateFullPDF() {
+        const btn = document.getElementById('btnDownload');
+        const pdfContainer = document.getElementById('pdf-container');
+        const body = document.body;
+        btn.innerHTML = 'Gerando...'; btn.disabled = true;
+        body.classList.add('generating-pdf');
+
+        pdfContainer.innerHTML = `<div style="text-align:center; margin-bottom:50px;"><h1 style="border:none; font-size:2.5rem;">Apostila Game Pro</h1><p>Versão Professor</p></div>`;
+
+        curriculum.forEach(mod => {
+            const modTitle = document.createElement('h1');
+            modTitle.innerText = mod.title;
+            pdfContainer.appendChild(modTitle);
+            mod.lessons.forEach(lesson => {
+                let refsHtmlPdf = '';
+                if (lesson.refs?.length > 0) refsHtmlPdf = `<h3>Materiais</h3><ul>${lesson.refs.map(r => `<li><a href="${r.url}" class="ref-link">${r.text}</a></li>`).join('')}</ul>`;
+                
+                const d = document.createElement('div');
+                d.className = 'pdf-section';
+                d.innerHTML = `<h2>${lesson.title}</h2><div class="pdf-meta"><strong>Tempo:</strong> ${lesson.duration}</div><h3>Script</h3><div class="script-box">"${lesson.script}"</div><h3>Código</h3><pre>${lesson.code}</pre>${refsHtmlPdf}<h3>Desafio</h3><div class="challenge-box"><p>${lesson.challenge}</p></div>`;
+                pdfContainer.appendChild(d);
+            });
+        });
+
+        setTimeout(() => {
+            html2pdf().set({ margin: 10, filename: 'Apostila.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4' } }).from(pdfContainer).save().then(() => {
+                body.classList.remove('generating-pdf'); pdfContainer.innerHTML = ''; btn.innerHTML = '<i class="fas fa-file-pdf"></i> Baixar PDF'; btn.disabled = false;
+            });
+        }, 500);
+    }
+
+    // --- UTILS ---
+    function syntaxHighlight(code) {
+        return code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/#.*/g, '<span class="com">$&</span>')
+            .replace(/('.*?'|".*?")/g, '<span class="str">$&</span>')
+            .replace(/\b(import|def|class|if|else|while|for|return|True|False)\b/g, '<span class="kw">$&</span>')
+            .replace(/\b(\d+)\b/g, '<span class="num">$&</span>')
+            .replace(/\b(print|input|range|int|str)\b/g, '<span class="func">$&</span>');
+    }
+    function copyCode(btn) {
+        const txt = document.createElement("textarea");
+        txt.value = btn.nextElementSibling.innerText;
+        document.body.appendChild(txt); txt.select(); document.execCommand("copy"); document.body.removeChild(txt);
+        const org = btn.innerText; btn.innerText = "Copiado!"; setTimeout(() => btn.innerText = org, 2000);
+    }
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+    renderSidebar();
+</script>
+</body>
+</html>
